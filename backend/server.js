@@ -34,6 +34,31 @@ db.run(`
   )
 `);
 
+// Create calendar table
+db.run(`
+  CREATE TABLE IF NOT EXISTS calendar (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    studentId TEXT NOT NULL,
+    eventName TEXT NOT NULL,
+    eventDate TEXT NOT NULL,
+    addedOn DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
+// Create registrations table
+db.run(`
+  CREATE TABLE IF NOT EXISTS registrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    studentId TEXT NOT NULL,
+    eventName TEXT NOT NULL,
+    actionType TEXT NOT NULL,
+    userName TEXT NOT NULL,
+    userEmail TEXT NOT NULL,
+    userPhone TEXT NOT NULL,
+    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+  )
+`);
+
 // Add a demo user if table is empty
 db.get("SELECT COUNT(*) as count FROM users", (err, row) => {
   if (row && row.count === 0) {
@@ -325,6 +350,66 @@ Give 3-4 specific, actionable recommendations with resources, timelines, and nex
     console.error("Recommendation request failed:", err);
     res.json({ reply: generateFallbackRecommendation(domain, year, goal, skills) });
   }
+});
+
+// ============ CALENDAR ENDPOINTS ============
+
+app.get("/calendar/:studentId", (req, res) => {
+  const { studentId } = req.params;
+  db.all("SELECT * FROM calendar WHERE studentId = ?", [studentId], (err, rows) => {
+    if (err) return res.status(500).json({ success: false, message: "Database error" });
+    res.json({ success: true, calendar: rows });
+  });
+});
+
+app.post("/calendar/add", (req, res) => {
+  const { studentId, eventName, eventDate } = req.body;
+  db.run(
+    "INSERT INTO calendar (studentId, eventName, eventDate) VALUES (?, ?, ?)",
+    [studentId, eventName, eventDate],
+    (err) => {
+      if (err) return res.status(500).json({ success: false, message: "Failed to add event" });
+      res.json({ success: true, message: "Event added to calendar" });
+    }
+  );
+});
+
+app.post("/calendar/remove", (req, res) => {
+  const { id, studentId } = req.body;
+  db.run("DELETE FROM calendar WHERE id = ? AND studentId = ?", [id, studentId], (err) => {
+    if (err) return res.status(500).json({ success: false, message: "Failed to remove event" });
+    res.json({ success: true, message: "Event removed from calendar" });
+  });
+});
+
+// ============ REGISTRATION ENDPOINTS ============
+
+app.get("/registrations/:studentId", (req, res) => {
+  const { studentId } = req.params;
+  db.all("SELECT * FROM registrations WHERE studentId = ?", [studentId], (err, rows) => {
+    if (err) return res.status(500).json({ success: false, message: "Database error" });
+    res.json({ success: true, registrations: rows });
+  });
+});
+
+app.post("/register-event", (req, res) => {
+  const { studentId, eventName, actionType, userName, userEmail, userPhone } = req.body;
+  db.run(
+    "INSERT INTO registrations (studentId, eventName, actionType, userName, userEmail, userPhone) VALUES (?, ?, ?, ?, ?, ?)",
+    [studentId, eventName, actionType, userName, userEmail, userPhone],
+    (err) => {
+      if (err) return res.status(500).json({ success: false, message: "Registration failed" });
+      res.json({ success: true, message: "Registration successful" });
+    }
+  );
+});
+
+app.post("/registrations/remove", (req, res) => {
+  const { id, studentId } = req.body;
+  db.run("DELETE FROM registrations WHERE id = ? AND studentId = ?", [id, studentId], (err) => {
+    if (err) return res.status(500).json({ success: false, message: "Failed to remove registration" });
+    res.json({ success: true, message: "Registration removed" });
+  });
 });
 
 // ============ AI HELPDESK ENDPOINT ============
