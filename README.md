@@ -93,6 +93,17 @@ See `TEST_LOGIN.md` for detailed testing instructions.
 - Never commit sensitive API keys or credentials
 - Database file can be included for development/testing
 
+## 🔐 Security Note
+
+Any API keys that were previously committed during early development were
+fully revoked at the provider level and permanently removed from the GitHub
+repository, including commit history.
+
+The current version of CampusIQ does not use any external API keys or paid
+services. All sensitive configuration is managed locally via `.env` files,
+which are excluded from version control.
+
+
 ## 📝 API Endpoints
 
 | Method | Endpoint | Description |
